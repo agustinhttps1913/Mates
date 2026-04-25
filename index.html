@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparador de Precios</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e10;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --border2: #3e3e50;
+    --text: #f0f0f5;
+    --muted: #888898;
+    --accent: #7c6ff7;
+    --accent2: #a89ff8;
+    --green: #3ecf8e;
+    --red: #f06060;
+    --amber: #f0a030;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --radius: 12px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted);
+    margin-top: 0.75rem;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--surface);
+    position: relative;
+    max-width: 700px;
+    margin: 0 auto 2rem;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(124,111,247,0.06);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 1rem;
+    background: rgba(124,111,247,0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .upload-icon svg { width: 24px; height: 24px; stroke: var(--accent); fill: none; stroke-width: 2; }
+
+  .upload-zone h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .upload-zone p {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .file-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-top: 1.25rem;
+  }
+
+  .file-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.8rem;
+    font-family: var(--mono);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text);
+  }
+
+  .file-tag .remove {
+    cursor: pointer;
+    color: var(--muted);
+    transition: color 0.15s;
+    background: none;
+    border: none;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0;
+  }
+
+  .file-tag .remove:hover { color: var(--red); }
+
+  .controls {
+    max-width: 700px;
+    margin: 0 auto 2rem;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.65rem 1.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--muted); }
+
+  .select-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23888898' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 10px) center;
+  }
+
+  .select-box:focus { border-color: var(--accent); }
+
+  .stats-bar {
+    max-width: 1100px;
+    margin: 0 auto 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+  }
+
+  .stat-card .label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-card .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+
+  .stat-card .value.green { color: var(--green); }
+  .stat-card .value.red { color: var(--red); }
+  .stat-card .value.amber { color: var(--amber); }
+  .stat-card .value.accent { color: var(--accent2); }
+
+  .table-wrap {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  thead {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    padding: 0.875rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  th:hover { color: var(--text); }
+
+  th .sort-icon { margin-left: 4px; opacity: 0.5; }
+  th.sorted .sort-icon { opacity: 1; color: var(--accent2); }
+
+  td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .price-cell {
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .diff-pill {
+    display: inline-block;
+    border-radius: 100px;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+
+  .diff-positive { background: rgba(62,207,142,0.12); color: var(--green); }
+  .diff-negative { background: rgba(240,96,96,0.12); color: var(--red); }
+  .diff-zero { background: rgba(136,136,152,0.12); color: var(--muted); }
+
+  .best-price td:first-child { border-left: 2px solid var(--green); }
+  .worst-price td:first-child { border-left: 2px solid var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .empty-state svg { width: 48px; height: 48px; margin: 0 auto 1rem; opacity: 0.3; }
+
+  .empty-state h2 { font-size: 1.25rem; font-weight: 600; color: var(--text); margin-bottom: 0.5rem; }
+
+  .format-hint {
+    max-width: 700px;
+    margin: 0 auto 2rem;
+    background: rgba(124,111,247,0.06);
+    border: 1px solid rgba(124,111,247,0.2);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .format-hint strong { color: var(--accent2); }
+
+  .format-hint code {
+    background: var(--surface2);
+    border-radius: 4px;
+    padding: 0.1rem 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+
+  .export-bar {
+    max-width: 1100px;
+    margin: 0 auto 2rem;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 1rem; }
+    .controls { flex-direction: column; }
+    .btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Comparador de Precios</h1>
+  <p>Cargá tus archivos de precios — la app hace todo el resto</p>
+</header>
+
+<div class="upload-zone" id="uploadZone">
+  <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.xls,.txt,.tsv">
+  <div class="upload-icon">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  </div>
+  <h2>Arrastrá tus archivos acá o hacé click para seleccionar</h2>
+  <p>Admite CSV, Excel (.xlsx/.xls) y texto (TXT/TSV)</p>
+  <div class="file-tags" id="fileTags"></div>
+</div>
+
+<div class="format-hint">
+  <strong>Formato esperado:</strong> Los archivos deben tener columnas como <code>producto</code>, <code>marca</code> y <code>precio</code> (o similares). La app detecta automáticamente los encabezados. También podés tener una columna <code>unidad</code> o <code>descripcion</code>.
+</div>
+
+<div class="controls" style="justify-content: center;">
+  <input type="text" class="search-box" id="searchInput" placeholder="Buscar producto o marca...">
+  <select class="select-box" id="brandFilter">
+    <option value="">Todas las marcas</option>
+  </select>
+  <select class="select-box" id="sortSelect">
+    <option value="precio-asc">Precio ↑</option>
+    <option value="precio-desc">Precio ↓</option>
+    <option value="producto-asc">Producto A–Z</option>
+    <option value="marca-asc">Marca A–Z</option>
+  </select>
+  <button class="btn btn-primary" id="compareBtn" disabled>Comparar precios</button>
+  <button class="btn btn-ghost" id="clearBtn">Limpiar</button>
+</div>
+
+<div id="statsBar" class="stats-bar" style="display:none"></div>
+
+<div class="export-bar" id="exportBar" style="display:none">
+  <button class="btn btn-ghost" onclick="exportCSV()">Exportar CSV</button>
+</div>
+
+<div id="tableWrap"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const BRAND_COLORS = [
+  '#7c6ff7','#3ecf8e','#f0a030','#f06060','#60c0f0',
+  '#e07cf0','#f0e060','#60f0c0','#f09060','#9060f0'
+];
+
+let allData = [];
+let filesData = {};
+let brandColorMap = {};
+let brandIdx = 0;
+
+function getBrandColor(brand) {
+  if (!brandColorMap[brand]) {
+    brandColorMap[brand] = BRAND_COLORS[brandIdx % BRAND_COLORS.length];
+    brandIdx++;
+  }
+  return brandColorMap[brand];
+}
+
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const fileTags = document.getElementById('fileTags');
+const compareBtn = document.getElementById('compareBtn');
+const searchInput = document.getElementById('searchInput');
+const brandFilter = document.getElementById('brandFilter');
+const sortSelect = document.getElementById('sortSelect');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+searchInput.addEventListener('input', renderTable);
+brandFilter.addEventListener('change', renderTable);
+sortSelect.addEventListener('change', renderTable);
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  filesData = {};
+  allData = [];
+  brandColorMap = {};
+  brandIdx = 0;
+  fileTags.innerHTML = '';
+  compareBtn.disabled = true;
+  document.getElementById('statsBar').style.display = 'none';
+  document.getElementById('exportBar').style.display = 'none';
+  document.getElementById('tableWrap').innerHTML = '';
+  brandFilter.innerHTML = '<option value="">Todas las marcas</option>';
+  fileInput.value = '';
+});
+
+compareBtn.addEventListener('click', () => {
+  buildAllData();
+  renderTable();
+});
+
+function handleFiles(files) {
+  Array.from(files).forEach(file => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['csv','xlsx','xls','txt','tsv'].includes(ext)) return;
+
+    const tag = document.createElement('div');
+    tag.className = 'file-tag';
+    tag.id = 'tag-' + file.name;
+    tag.innerHTML = `<span>${file.name}</span><button class="remove" onclick="removeFile('${file.name}')">×</button>`;
+    fileTags.appendChild(tag);
+
+    if (['xlsx','xls'].includes(ext)) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        filesData[file.name] = rows;
+        updateCompareBtn();
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const text = e.target.result;
+        filesData[file.name] = parseCSV(text, ext === 'tsv' ? '\t' : ',');
+        updateCompareBtn();
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+  });
+}
+
+function removeFile(name) {
+  delete filesData[name];
+  const tag = document.getElementById('tag-' + name);
+  if (tag) tag.remove();
+  updateCompareBtn();
+}
+
+function updateCompareBtn() {
+  compareBtn.disabled = Object.keys(filesData).length === 0;
+}
+
+function parseCSV(text, sep = ',') {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g,''));
+  return lines.slice(1).map(line => {
+    const vals = line.split(sep).map(v => v.trim().replace(/^"|"$/g,''));
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i] || '');
+    return obj;
+  });
+}
+
+function normalizeRow(row, filename) {
+  const keys = Object.keys(row).map(k => k.toLowerCase().trim());
+  const get = (...names) => {
+    for (const n of names) {
+      const k = Object.keys(row).find(k => k.toLowerCase().trim() === n.toLowerCase());
+      if (k !== undefined && row[k] !== '') return row[k];
+    }
+    return '';
+  };
+
+  const producto = get('producto','product','nombre','name','articulo','item','descripcion','description','detalle') || 'Sin nombre';
+  const marca = get('marca','brand','fabricante','proveedor','supplier','empresa','company') || filename.replace(/\.[^.]+$/, '');
+  const precioRaw = get('precio','price','importe','valor','value','cost','costo','monto','amount','unit_price','unitprice','precio_unitario');
+  const precio = parsePrecio(precioRaw);
+  const unidad = get('unidad','unit','um','u/m','medida','presentacion','presentación','quantity','cantidad');
+
+  return { producto, marca, precio, unidad, _archivo: filename, _raw: row };
+}
+
+function parsePrecio(val) {
+  if (typeof val === 'number') return val;
+  if (!val) return null;
+  const cleaned = String(val).replace(/[^0-9.,]/g, '').replace(',', '.');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? null : n;
+}
+
+function buildAllData() {
+  allData = [];
+  Object.entries(filesData).forEach(([fname, rows]) => {
+    rows.forEach(row => {
+      const norm = normalizeRow(row, fname);
+      if (norm.producto) allData.push(norm);
+    });
+  });
+
+  // Update brand filter
+  const brands = [...new Set(allData.map(r => r.marca))].sort();
+  brandFilter.innerHTML = '<option value="">Todas las marcas</option>' +
+    brands.map(b => `<option value="${b}">${b}</option>`).join('');
+}
+
+function getFiltered() {
+  const q = searchInput.value.toLowerCase();
+  const brand = brandFilter.value;
+  let data = allData.filter(r => {
+    const matchQ = !q || r.producto.toLowerCase().includes(q) || r.marca.toLowerCase().includes(q);
+    const matchB = !brand || r.marca === brand;
+    return matchQ && matchB;
+  });
+
+  const sort = sortSelect.value;
+  data.sort((a, b) => {
+    if (sort === 'precio-asc') return (a.precio ?? Infinity) - (b.precio ?? Infinity);
+    if (sort === 'precio-desc') return (b.precio ?? -Infinity) - (a.precio ?? -Infinity);
+    if (sort === 'producto-asc') return a.producto.localeCompare(b.producto);
+    if (sort === 'marca-asc') return a.marca.localeCompare(b.marca);
+    return 0;
+  });
+  return data;
+}
+
+function renderTable() {
+  if (allData.length === 0) return;
+
+  const data = getFiltered();
+  const wrap = document.getElementById('tableWrap');
+
+  if (data.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><h2>Sin resultados</h2><p>Probá cambiando el filtro o la búsqueda.</p></div>`;
+    renderStats([]);
+    return;
+  }
+
+  // Group by product for comparison
+  const productMap = {};
+  data.forEach(r => {
+    const key = r.producto.toLowerCase().trim();
+    if (!productMap[key]) productMap[key] = [];
+    productMap[key].push(r);
+  });
+
+  const prices = data.filter(r => r.precio !== null).map(r => r.precio);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const maxPrice = prices.length ? Math.max(...prices) : null;
+  const avgPrice = prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null;
+
+  renderStats({ total: data.length, brands: [...new Set(data.map(r => r.marca))].length, minPrice, maxPrice, avgPrice });
+
+  // Build table
+  let rows = '';
+  data.forEach(r => {
+    const key = r.producto.toLowerCase().trim();
+    const group = productMap[key];
+    const groupPrices = group.filter(x => x.precio !== null).map(x => x.precio);
+    const groupMin = groupPrices.length ? Math.min(...groupPrices) : null;
+    const groupMax = groupPrices.length ? Math.max(...groupPrices) : null;
+
+    const isBest = r.precio !== null && groupMin !== null && r.precio === groupMin && group.length > 1;
+    const isWorst = r.precio !== null && groupMax !== null && r.precio === groupMax && group.length > 1 && groupMin !== groupMax;
+
+    let diffHtml = '';
+    if (groupPrices.length > 1 && r.precio !== null && groupMin !== null) {
+      const pct = ((r.precio - groupMin) / groupMin * 100);
+      if (pct === 0) diffHtml = `<span class="diff-pill diff-zero">mejor precio</span>`;
+      else diffHtml = `<span class="diff-pill diff-negative">+${pct.toFixed(1)}%</span>`;
+    }
+
+    const color = getBrandColor(r.marca);
+    const rowClass = isBest ? 'best-price' : isWorst ? 'worst-price' : '';
+
+    rows += `<tr class="${rowClass}">
+      <td>${r.producto}</td>
+      <td><span class="brand-badge"><span class="brand-dot" style="background:${color}"></span>${r.marca}</span></td>
+      <td class="price-cell">${r.precio !== null ? '$' + r.precio.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '<span style="color:var(--muted)">—</span>'}</td>
+      <td>${r.unidad || '<span style="color:var(--muted)">—</span>'}</td>
+      <td>${diffHtml}</td>
+      <td style="color:var(--muted);font-size:0.78rem;font-family:var(--mono)">${r._archivo}</td>
+    </tr>`;
+  });
+
+  wrap.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Marca / Proveedor</th>
+            <th>Precio</th>
+            <th>Unidad</th>
+            <th>Comparación</th>
+            <th>Archivo</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+
+  document.getElementById('exportBar').style.display = 'flex';
+}
+
+function renderStats({ total, brands, minPrice, maxPrice, avgPrice }) {
+  const bar = document.getElementById('statsBar');
+  if (!total) { bar.style.display = 'none'; return; }
+  bar.style.display = 'grid';
+  bar.innerHTML = `
+    <div class="stat-card"><div class="label">Total registros</div><div class="value accent">${total}</div></div>
+    <div class="stat-card"><div class="label">Marcas / Proveedores</div><div class="value accent">${brands}</div></div>
+    <div class="stat-card"><div class="label">Precio mínimo</div><div class="value green">${minPrice !== null ? '$' + minPrice.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</div></div>
+    <div class="stat-card"><div class="label">Precio máximo</div><div class="value red">${maxPrice !== null ? '$' + maxPrice.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</div></div>
+    <div class="stat-card"><div class="label">Precio promedio</div><div class="value amber">${avgPrice !== null ? '$' + avgPrice.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'}</div></div>
+  `;
+}
+
+function exportCSV() {
+  const data = getFiltered();
+  const header = ['Producto','Marca','Precio','Unidad','Archivo'];
+  const rows = data.map(r => [
+    r.producto, r.marca,
+    r.precio !== null ? r.precio : '',
+    r.unidad, r._archivo
+  ]);
+  const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'comparacion_precios.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
